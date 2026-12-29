@@ -43,7 +43,11 @@ class SharedNoteStoriesModule extends AbstractModule implements ModuleConfigInte
     use ModuleGlobalTrait;
     use ModuleTabTrait;
 
+    public const AUTHOR = 'elysch';
     public const VERSION = '1.0.0';
+    public const GITHUB_REPO = 'webtrees-mitalteli-note-stories';
+    public const AUTHOR_WEBSITE = 'https://github.com/elysch/webtrees-mitalteli-note-stories/';
+    public const CUSTOM_SUPPORT_URL = self::AUTHOR_WEBSITE . 'issues';
 
     /** English name of the module, the key of its translations. */
     private const TITLE = 'Stories (shared notes)';
@@ -81,7 +85,7 @@ class SharedNoteStoriesModule extends AbstractModule implements ModuleConfigInte
 
     public function customModuleAuthorName(): string
     {
-        return 'Ely Schoenfeld';
+        return self::AUTHOR;
     }
 
     public function customModuleVersion(): string
@@ -89,9 +93,14 @@ class SharedNoteStoriesModule extends AbstractModule implements ModuleConfigInte
         return self::VERSION;
     }
 
+    public function customModuleLatestVersionUrl(): string
+    {
+        return 'https://raw.githubusercontent.com/' . self::AUTHOR . '/' . self::GITHUB_REPO . '/main/latest-version.txt';
+    }
+
     public function customModuleSupportUrl(): string
     {
-        return 'https://github.com/elysch';
+        return self::AUTHOR_WEBSITE;
     }
 
     public function resourcesFolder(): string
