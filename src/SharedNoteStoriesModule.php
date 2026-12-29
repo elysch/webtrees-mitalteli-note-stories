@@ -107,13 +107,10 @@ class SharedNoteStoriesModule extends AbstractModule implements ModuleConfigInte
         return $translations;
     }
 
-    /** The tab shows the name without the sorting prefix, which is only meant for lists of modules. */
+    /** Tabs just say "Stories" (translated by webtrees), without the prefix and the storage detail of title(). */
     public function tabTitle(): string
     {
-        $title  = $this->title();
-        $length = strlen(self::TITLE_PREFIX);
-
-        return strncmp($title, self::TITLE_PREFIX, $length) === 0 ? substr($title, $length) : $title;
+        return I18N::translate('Stories');
     }
 
     public function defaultTabOrder(): int
