@@ -54,4 +54,5 @@ return [
     'Move down' => 'Bajar',
     'View this note in webtrees' => 'Ver esta nota en webtrees',
     'Unsaved changes in this form will be lost.' => 'Se perderán los cambios sin guardar de este formulario.',
+    'Read the story' => 'Leer la historia',
 ];

@@ -1,0 +1,6 @@
+<?php
+
+use Mitalteli\Webtrees\Module\SharedNoteStories\SharedNoteStoriesModule;
+
+// webtrees 2.0: see SharedNoteStoriesModule::wrapLegacyView()
+echo SharedNoteStoriesModule::instance()->wrapLegacyView('::modules/notes/tab', get_defined_vars());

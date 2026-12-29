@@ -1,0 +1,26 @@
+<?php
+
+use Fisharebest\Webtrees\I18N;
+use Fisharebest\Webtrees\Webtrees;
+
+$pending = $fact->isPendingAddition() ? 'wt-new' : '';
+?>
+<tr class="mitalteli-story-fact <?= $pending ?>">
+    <th scope="row">
+        <div class="wt-fact-label"><?= I18N::translate('Story') ?></div>
+        <?php if ($fact->canEdit()) : ?>
+            <?php if (version_compare(Webtrees::VERSION, '2.1.0-dev', '>=')) : ?>
+                <?= view('fact-edit-links', ['fact' => $fact, 'url' => $page->url()]) ?>
+            <?php else : ?>
+                <div class="editfacts nowrap">
+                    <?= view('edit/icon-fact-edit', ['fact' => $fact, 'url' => $page->url()]) ?>
+                    <?= view('edit/icon-fact-copy', ['fact' => $fact]) ?>
+                    <?= view('edit/icon-fact-delete', ['fact' => $fact]) ?>
+                </div>
+            <?php endif ?>
+        <?php endif ?>
+    </th>
+    <td>
+        <a href="<?= e($url) ?>" data-mitalteli-story="<?= e($where) ?>" title="<?= I18N::translate('Read the story') ?>"><?= e($title) ?> →</a>
+    </td>
+</tr>

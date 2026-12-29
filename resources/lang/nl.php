@@ -54,4 +54,5 @@ return [
     'Move down' => 'Omlaag',
     'View this note in webtrees' => 'Deze notitie in webtrees bekijken',
     'Unsaved changes in this form will be lost.' => 'Niet-opgeslagen wijzigingen in dit formulier gaan verloren.',
+    'Read the story' => 'Verhaal lezen',
 ];

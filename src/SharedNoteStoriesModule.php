@@ -6,6 +6,7 @@ namespace Mitalteli\Webtrees\Module\SharedNoteStories;
 
 use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\Elements\CustomElement;
+use Fisharebest\Webtrees\Fact;
 use Fisharebest\Webtrees\Family;
 use Fisharebest\Webtrees\FlashMessages;
 use Fisharebest\Webtrees\GedcomRecord;
@@ -25,9 +26,11 @@ use Fisharebest\Webtrees\Services\ModuleService;
 use Fisharebest\Webtrees\Services\TreeService;
 use Fisharebest\Webtrees\Tree;
 use Fisharebest\Webtrees\View;
+use Fisharebest\Webtrees\Webtrees;
 use InvalidArgumentException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Throwable;
 
 /*
  * The default access level is inherited on purpose: the property has a different type in 2.0, 2.1/2.2 and 2.3.
@@ -41,6 +44,14 @@ class SharedNoteStoriesModule extends AbstractModule implements ModuleConfigInte
     use ModuleTabTrait;
 
     public const VERSION = '1.0.0';
+
+    /** @var self|null The overridden views need the module. */
+    private static $instance;
+
+    public static function instance(): ?self
+    {
+        return self::$instance;
+    }
 
     public function title(): string
     {
@@ -87,6 +98,8 @@ class SharedNoteStoriesModule extends AbstractModule implements ModuleConfigInte
     public function boot(): void
     {
         View::registerNamespace($this->name(), $this->resourcesFolder() . 'views/');
+        self::$instance = $this;
+        $this->overrideViews();
 
         // Give our custom tags a label on the pages of the notes.
         $factory  = Registry::elementFactory();
@@ -202,6 +215,121 @@ class SharedNoteStoriesModule extends AbstractModule implements ModuleConfigInte
         return false;
     }
 
+    // ------------------------------------------------------------------------------------------------ Lists of facts
+    // There, a story shows only its title, which leads to the stories.
+
+    private function overrideViews(): void
+    {
+        if (version_compare(Webtrees::VERSION, '2.1.0-dev', '>=')) {
+            View::registerCustomView('::fact', $this->name() . '::override/fact');
+        } else {
+            // webtrees 2.0 prints facts from PHP, so we wrap the views that contain them.
+            View::registerCustomView('::modules/personal_facts/tab', $this->name() . '::override/facts-tab-20');
+            View::registerCustomView('::modules/notes/tab', $this->name() . '::override/notes-tab-20');
+            View::registerCustomView('::family-page', $this->name() . '::override/family-page-20');
+        }
+    }
+
+    /**
+     * The short table row for a story, or null to let webtrees show the fact as usual.
+     */
+    public function storyRow(Fact $fact, GedcomRecord $page): ?string
+    {
+        $parent = $fact->record();
+
+        if (!StoryNote::isNoteLinkTag($fact->tag()) || $fact->isPendingDeletion()) {
+            return null;
+        }
+
+        if (!($parent instanceof Individual || $parent instanceof Family) || !($page instanceof Individual || $page instanceof Family)) {
+            return null;
+        }
+
+        // Do not send people to a tab that they may not see.
+        try {
+            Auth::checkComponentAccess($this, ModuleTabInterface::class, $page->tree(), Auth::user());
+        } catch (Throwable $exception) {
+            return null;
+        }
+
+        $note = Registry::gedcomRecordFactory()->make(trim($fact->value(), '@'), $page->tree());
+
+        if ($note === null || $note->isPendingDeletion() || !$note->canShow()) {
+            return null;
+        }
+
+        $gedcom = (string) $this->gateway($page->tree())->noteGedcom($note->xref());
+
+        if (!StoryNote::isStory($gedcom)) {
+            return null;
+        }
+
+        $story = StoryNote::parse($gedcom);
+
+        // A story for other languages is not in the tab.
+        if (!StoryNote::matchesLanguage($story['languages'], I18N::languageTag())) {
+            return null;
+        }
+
+        // The tab of an individual only has the families where he/she is a spouse.
+        if ($page instanceof Individual && $parent !== $page) {
+            $spouse_family = false;
+
+            foreach ($page->spouseFamilies() as $family) {
+                $spouse_family = $spouse_family || $family->xref() === $parent->xref();
+            }
+
+            if (!$spouse_family) {
+                $page = $parent;
+            }
+        }
+
+        $family = $page instanceof Family;
+
+        return view($this->name() . '::story-fact', [
+            'fact'  => $fact,
+            'page'  => $page,
+            'title' => $story['title'] === '' ? I18N::translate('Story') : $story['title'],
+            'url'   => StoryNote::storiesUrl($page->url(), $family, $this->name()),
+            'where' => $family ? 'family' : 'tab',
+        ]);
+    }
+
+    /**
+     * webtrees 2.0: take the stories out of the list of facts, and append their short rows to its table.
+     *
+     * @param array<string,mixed> $data The data of the original view.
+     */
+    public function wrapLegacyView(string $view, array $data): string
+    {
+        $page = $data['individual'] ?? $data['record'];
+        $rows = '';
+
+        $data['facts'] = $data['facts']->filter(function (Fact $fact) use ($page, &$rows): bool {
+            $row = $this->storyRow($fact, $page);
+            $rows .= (string) $row;
+
+            return $row === null;
+        });
+
+        $html = view($view, $data);
+
+        if ($rows === '') {
+            return $html;
+        }
+
+        if ($data['facts']->isEmpty()) {
+            // Remove the "there are no facts/notes" row.
+            foreach (['There are no notes for this individual.', 'There are no facts for this individual.', 'No facts exist for this family.'] as $text) {
+                $html = (string) preg_replace('/<tr>\s*<td colspan="2">\s*' . preg_quote(I18N::translate($text), '/') . '\s*<\/td>\s*<\/tr>/u', '', $html);
+            }
+        }
+
+        $end = strrpos($html, '</table>');
+
+        return $end === false ? $html : substr_replace($html, $rows, $end, 0);
+    }
+
     // ------------------------------------------------------------------------------------------------ Family pages
 
     public function headContent(): string
@@ -216,7 +344,7 @@ class SharedNoteStoriesModule extends AbstractModule implements ModuleConfigInte
     {
         $url = Compat::route(['module' => $this->name(), 'action' => 'FamilyStories', 'tree' => '__TREE__', 'xref' => '__XREF__']);
 
-        return view($this->name() . '::family-loader', ['url' => $url]);
+        return view($this->name() . '::family-loader', ['url' => $url]) . view($this->name() . '::story-links', ['module' => $this->name()]);
     }
 
     public function getFamilyStoriesAction(ServerRequestInterface $request): ResponseInterface

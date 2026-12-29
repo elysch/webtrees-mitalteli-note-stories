@@ -36,6 +36,7 @@ final class SelfTests
             'migrate'       => 'Migration copies the selected stories and keeps the originals',
             'migrate_twice' => 'Migrating twice does not duplicate',
             'migrate_skip'  => 'Stories without a person or content are skipped',
+            'story_link'    => 'Lists of facts link to the place where the story is read',
             'title_line'    => 'The title is the first line of the note',
             'order'         => 'Reordering only moves the story links',
             'order_invalid' => 'A stale or forged order is rejected',
@@ -199,6 +200,12 @@ final class SelfTests
                 $service->save($xref, $data['title'], $data['text'], [], $data['restriction'], ['I1']);
                 $gedcom = (string) $fake->noteGedcom($xref);
                 $check(StoryNote::isStory($gedcom) && strpos($gedcom, '1 SOUR @S1@') !== false && $fake->linkedNotes('I1') === [$xref], 'not converted');
+                break;
+            case 'story_link':
+                $check(StoryNote::isNoteLinkTag('INDI:NOTE') && StoryNote::isNoteLinkTag('FAM:SNOTE'), 'note links');
+                $check(!StoryNote::isNoteLinkTag('INDI:BIRT') && !StoryNote::isNoteLinkTag('INDI:BIRT:NOTE') && !StoryNote::isNoteLinkTag('NOTE:CONC'), 'other tags');
+                $check(StoryNote::storiesUrl('https://x/i?a=1', false, '_m_') === 'https://x/i?a=1#tab-_m_', 'individual');
+                $check(StoryNote::storiesUrl('https://x/f', true, '_m_') === 'https://x/f#mitalteli-stories', 'family');
                 break;
             case 'title_line':
                 $gedcom = $note('My title', "Body\nmore");

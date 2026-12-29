@@ -1,0 +1,12 @@
+<?php
+
+use Mitalteli\Webtrees\Module\SharedNoteStories\SharedNoteStoriesModule;
+
+/*
+ * Replaces the "fact" view of webtrees 2.1+. "::fact" is the original view.
+ */
+$data   = get_defined_vars();
+$module = SharedNoteStoriesModule::instance();
+$row    = $module === null ? null : $module->storyRow($fact, $record);
+
+echo $row ?? view('::fact', $data);

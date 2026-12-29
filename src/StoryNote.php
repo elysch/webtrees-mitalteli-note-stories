@@ -169,6 +169,18 @@ final class StoryNote
         return $keep === [] ? $gedcom : $gedcom . "\n" . implode("\n", $keep);
     }
 
+    /** Is this the tag of a note linked at level 1 of an individual or family? */
+    public static function isNoteLinkTag(string $tag): bool
+    {
+        return in_array($tag, ['INDI:NOTE', 'FAM:NOTE', 'INDI:SNOTE', 'FAM:SNOTE'], true);
+    }
+
+    /** Where the story can be read: the stories tab of an individual, or the block on a family page. */
+    public static function storiesUrl(string $record_url, bool $family, string $module): string
+    {
+        return $record_url . ($family ? '#mitalteli-stories' : '#tab-' . $module);
+    }
+
     /**
      * XREFs of the notes linked at level 1 of an individual or family, in the order of the record.
      *

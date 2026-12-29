@@ -21,7 +21,12 @@
                 var box = document.createElement('div');
                 box.className = 'mt-4 mitalteli-family-stories';
                 box.innerHTML = html;
+                box.id = 'mitalteli-stories';
                 page.appendChild(box);
+
+                if (window.location.hash === '#mitalteli-stories' && box.scrollIntoView) {
+                    box.scrollIntoView();
+                }
             }
         });
 })();

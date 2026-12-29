@@ -1,0 +1,44 @@
+<script>
+/* Plain DOM code, so that it works in any browser. */
+(function () {
+    'use strict';
+
+    var name = <?= json_encode($module, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+
+    function tabLink() {
+        return document.querySelector('a.nav-link[href="#' + name + '"]');
+    }
+
+    function showTab() {
+        var link = tabLink();
+
+        if (link) {
+            link.click();
+            link.scrollIntoView();
+        }
+    }
+
+    // Changing only the #fragment does not reload the page, so open the tab (or go to the block) here.
+    document.addEventListener('click', function (event) {
+        for (var node = event.target; node && node !== document; node = node.parentNode) {
+            var where = node.getAttribute ? node.getAttribute('data-mitalteli-story') : null;
+            var box   = document.getElementById('mitalteli-stories');
+
+            if (where === 'tab' && tabLink()) {
+                event.preventDefault();
+                showTab();
+            } else if (where === 'family' && box) {
+                event.preventDefault();
+                box.scrollIntoView();
+            }
+        }
+    });
+
+    // Not every version of webtrees opens the tab named in the URL.
+    window.addEventListener('load', function () {
+        if (window.location.hash === '#tab-' + name) {
+            showTab();
+        }
+    });
+})();
+</script>
