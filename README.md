@@ -14,7 +14,12 @@ Module for webtrees genealogy software: Note Stories.
 Description
 ------------
 
-A custom [webtrees](https://webtrees.net) 2.x module that adds narrative stories to individuals and families in the family tree using GEDCOM shared notes. It serves as a replacement for the built-in "Stories" module, displaying selected Markdown-formatted shared notes in a dedicated tab on Individual and Family pages. The main advantage over the built-in module is that your stories are preserved when exporting your GEDCOM, as they are stored as standard shared notes using a custom level 1 tag (_STORY).
+A custom [webtrees](https://webtrees.net) 2.x module that adds narrative stories to individuals and families in the family tree using GEDCOM shared notes. It serves as a replacement for the built-in "Stories" module, displaying selected Markdown-formatted shared notes in a dedicated tab on Individual and Family pages.
+
+Key differences from the built-in module:
+• Family page support: Unlike the built-in module, which only displays stories on Individual pages, this module also adds a Stories tab to Family pages.
+• GEDCOM export compatibility: Stories are preserved when exporting your GEDCOM, as they are stored as standard shared notes with a custom level 1 tag (_STORY).
+• Formatting trade-off: It uses Markdown instead of HTML for formatting.
 
 Compatible with Webtrees 2.0.19 to 2.3-dev, PHP 7.4 or later.
 - Languages: English, Catalan, Dutch, German, Spanish
