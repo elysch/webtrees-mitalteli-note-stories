@@ -1,0 +1,39 @@
+{
+    "name": "elysch/mitalteli-note-stories",
+    "description": "A webtrees custom module that adds narrative stories to individuals and families in the family tree using GEDCOM shared notes. It serves as a replacement for the built-in "Stories" module, displaying selected Markdown-formatted shared notes in a dedicated tab on Individual and Family pages. The main advantage over the built-in module is that your stories are preserved when exporting your GEDCOM, as they are stored as standard shared notes using a custom level 1 tag (_STORY).",
+    "license": [
+        "GPL-3.0-or-later"
+    ],
+    "keywords": [
+        "webtrees",
+        "custom module"
+    ],
+    "type": "webtrees-module",
+    "authors": [
+        {
+            "name": "Ely Schoenfeld",
+            "homepage": "https://github.com/elysch",
+            "role": "Developer"
+        }
+    ],
+    "homepage": "https://github.com/elysch/webtrees-mitalteli-note-stories",
+    "support": {
+        "issues": "https://github.com/elysch/webtrees-mitalteli-note-stories/issues"
+    },
+    "repositories": [
+        {
+            "url": "https://github.com/elysch/webtrees-mitalteli-note-stories.git",
+            "type": "git"
+        }
+    ],
+    "require": {
+        "php": ">=7.4"
+    },
+    "conflict": {
+        "fisharebest/webtrees": "<2.0.0"
+    },
+    "config": {
+        "prepend-autoloader": false
+    },
+    "disclaimer": "This project does NOT use PHP Composer. This file is used only for convenience, to hold metadata about the project."
+}
