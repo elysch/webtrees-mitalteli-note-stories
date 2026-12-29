@@ -3,12 +3,31 @@
 use Fisharebest\Webtrees\I18N;
 
 $visibility  = ['' => I18N::translate('Same as the linked records'), 'privacy' => I18N::translate('Members only'), 'confidential' => I18N::translate('Managers only')];
+// Other values of RESN are offered only for a note that already has them, so saving does not change them.
+$others = ['none' => I18N::translate('Visible to everyone'), 'locked' => I18N::translate('Locked')];
+
+if (array_key_exists($story['restriction'], $others)) {
+    $visibility[$story['restriction']] = $others[$story['restriction']];
+}
+
 $restriction = array_key_exists($story['restriction'], $visibility) ? $story['restriction'] : 'privacy';
 ?>
+<?= view('components/breadcrumbs', ['links' => $breadcrumbs]) ?>
+
 <h1><?= e($title) ?> — <?= e($tree->title()) ?></h1>
 
 <?php if ($note_url !== '') : ?>
-    <p class="text-end text-right"><a class="small text-muted" href="<?= e($note_url) ?>" title="<?= I18N::translate('Unsaved changes in this form will be lost.') ?>"><?= I18N::translate('Edit this note in webtrees') ?> (<?= e($note_xref) ?>)</a></p>
+    <p class="text-end text-right"><a class="small text-muted" href="<?= e($note_url) ?>" title="<?= I18N::translate('Unsaved changes in this form will be lost.') ?>"><?= I18N::translate('View this note in webtrees') ?> (<?= e($note_xref) ?>)</a></p>
+<?php endif ?>
+
+<?php if ($note_xref === '') : ?>
+    <div class="border rounded p-3 mb-3">
+        <h2 class="h6"><?= I18N::translate('Use an existing shared note') ?></h2>
+        <?= view($module . '::admin/open-note', ['tree' => $tree, 'open_url' => $open_url]) ?>
+        <p class="small text-muted mb-0"><?= I18N::translate('Or write a new story below.') ?></p>
+    </div>
+<?php elseif (!$is_story) : ?>
+    <div class="alert alert-info"><?= I18N::translate('The first line of the note is used as the title. Check it before saving.') ?></div>
 <?php endif ?>
 
 <form method="post" action="<?= e(\Mitalteli\Webtrees\Module\SharedNoteStories\Compat::route(['module' => $module, 'action' => 'AdminEdit', 'tree' => $tree->name()])) ?>">

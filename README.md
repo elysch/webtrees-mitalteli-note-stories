@@ -18,11 +18,14 @@ A custom [webtrees](https://webtrees.net) 2.x module that permits the use of GED
 like the webtrees built-in module called "Stories". The selected (markdown formatted) shared notes are shown in a tab on Individuals and Families interfaces. The benefit of using this module instead of the webtrees built-in one is that when you export your GEDCOM, the stories are not lost, since they are regular shared notes with a custom level 1 tag named _STORY.
 
 Compatible with Webtrees 2.0.19 to 2.3-dev, PHP 7.4 or later.
+- Languages: English, Catalan, Dutch, German, Spanish
 
 ## Installation
 Copy the `mitalteli-note-stories` folder into `modules_v4/`.
 
 ## Format
+The first line of the note is the title of the story. `_STORY` marks the note as a story.
+
     0 @N1@ NOTE Story Title
     1 CONT
     1 CONT Text
@@ -35,14 +38,17 @@ Copy the `mitalteli-note-stories` folder into `modules_v4/`.
 ## Usage
 - Individuals: "Stories (shared notes)" tab, displaying their own stories as well as those of the families to which they belong as a spouse.
 - Families: Webtrees does not have tabs here; this module adds one using JavaScript.
+- "Add a story": write a new one, or open an existing shared note (search by title or XREF).
+  Its first line is used as the title. The note changes only when you save.
 - Configuration: A list of stories, options to add or edit, a way to mark an existing note, migration tools, and a checkbox to disable the built-in Webtrees "Stories" module.
 
 The order of stories for a given individual or family is determined by the sequence of their `1 NOTE` links
 (via the "Change order" link). For an individual, their personal stories appear before those associated with their families.
 
 ## Migration
-Copies selected stories; the original notes are neither modified nor deleted. Running the migration again will not create duplicates.
-Converts HTML to Markdown (styles, colors, and font sizes are lost). Default visibility: "Members only."
+Copies the selected stories of the webtrees module; the originals are not changed or deleted.
+Running it again does not create duplicates. HTML becomes Markdown, so colors, sizes and styles
+are lost. Default visibility: members only. Back up first.
 
 ## Testing
 Accessible via the configuration page (under the "Unit tests" link) or via the console:
@@ -54,3 +60,12 @@ Accessible via the configuration page (under the "Unit tests" link) or via the c
 ## Notes
 - The note will also appear under "Facts and events." The language filter applies only to the stories tab.
 - If the user does not have automatic acceptance enabled, changes remain pending approval.
+
+
+Licence
+-------
+
+GPL-3.0-or-later, matching webtrees.
+
+[1]: https://github.com/elysch/webtrees-mitalteli-note-stories/releases/latest
+[2]: https://webtrees.net

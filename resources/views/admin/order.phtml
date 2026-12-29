@@ -4,6 +4,8 @@ use Fisharebest\Webtrees\I18N;
 use Mitalteli\Webtrees\Module\SharedNoteStories\Compat;
 
 ?>
+<?= view('components/breadcrumbs', ['links' => $breadcrumbs]) ?>
+
 <h1><?= e($title) ?> — <?= $record->fullName() ?></h1>
 
 <form method="post" action="<?= e(Compat::route(['module' => $module, 'action' => 'AdminOrder', 'tree' => $tree->name()])) ?>">

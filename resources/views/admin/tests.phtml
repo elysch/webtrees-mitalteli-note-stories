@@ -4,8 +4,9 @@ use Fisharebest\Webtrees\I18N;
 
 $flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
 ?>
+<?= view('components/breadcrumbs', ['links' => $breadcrumbs]) ?>
+
 <h1><?= e($title) ?></h1>
-<p><a href="<?= e($back_url) ?>">« <?= I18N::translate('Back to the settings') ?></a></p>
 <p><?= I18N::translate('These tests do not use or change the data of any family tree.') ?></p>
 <p>
     <button type="button" class="btn btn-primary" id="st-all"><?= I18N::translate('Run all the tests') ?></button>

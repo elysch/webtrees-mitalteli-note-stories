@@ -1,0 +1,29 @@
+<?php
+
+use Fisharebest\Webtrees\I18N;
+
+/*
+ * Pick an existing shared note with the webtrees search component (by title or XREF) and open it.
+ */
+?>
+<form class="mb-4" id="st-open" data-url="<?= e($open_url) ?>">
+    <label for="st-note"><?= I18N::translate('Search by title or XREF') ?></label>
+    <div class="d-flex align-items-start">
+        <div class="flex-grow-1">
+            <?= view('components/select-note', ['name' => 'st-note', 'id' => 'st-note', 'tree' => $tree, 'note' => null]) ?>
+        </div>
+        <button class="btn btn-secondary ms-2 ml-2" type="submit"><?= I18N::translate('Open') ?></button>
+    </div>
+</form>
+<script>
+document.getElementById('st-open').addEventListener('submit', function (event) {
+    event.preventDefault();
+
+    var url  = this.getAttribute('data-url');
+    var note = document.getElementById('st-note').value.replace(/@/g, '');
+
+    if (note !== '') {
+        window.location.href = url + (url.indexOf('?') < 0 ? '?' : '&') + 'note=' + encodeURIComponent(note);
+    }
+});
+</script>

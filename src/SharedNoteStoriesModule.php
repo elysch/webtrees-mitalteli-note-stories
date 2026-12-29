@@ -40,7 +40,7 @@ class SharedNoteStoriesModule extends AbstractModule implements ModuleConfigInte
     use ModuleGlobalTrait;
     use ModuleTabTrait;
 
-    public const VERSION = '0.9.0';
+    public const VERSION = '1.0.0';
 
     public function title(): string
     {
@@ -49,7 +49,6 @@ class SharedNoteStoriesModule extends AbstractModule implements ModuleConfigInte
 
     public function description(): string
     {
-        // Webtrees stories stored as shared GEDCOM notes.
         return I18N::translate('Add narrative stories to individuals and families, stored as shared notes in the GEDCOM.');
     }
 
@@ -65,7 +64,7 @@ class SharedNoteStoriesModule extends AbstractModule implements ModuleConfigInte
 
     public function customModuleSupportUrl(): string
     {
-        return 'https://github.com/elysch/webtrees-mitalteli-note-stories/issues';
+        return 'https://github.com/elysch';
     }
 
     public function resourcesFolder(): string
@@ -296,6 +295,8 @@ class SharedNoteStoriesModule extends AbstractModule implements ModuleConfigInte
             }
         }
 
+        $data['breadcrumbs'] = $this->breadcrumbs();
+
         return $this->viewResponse($this->name() . '::admin/settings', $data);
     }
 
@@ -338,7 +339,9 @@ class SharedNoteStoriesModule extends AbstractModule implements ModuleConfigInte
             throw Compat::exception('HttpNotFoundException');
         }
 
-        $story = $gedcom === null ? StoryNote::parse('') : StoryNote::parse($gedcom);
+        $story    = $gedcom === null ? StoryNote::parse('') : StoryNote::parse($gedcom);
+        $is_story = $gedcom !== null && StoryNote::isStory($gedcom);
+        $title    = $is_story ? I18N::translate('Edit the story') : I18N::translate('Add a story');
 
         if ($gedcom === null) {
             $story['restriction'] = 'privacy';
@@ -355,20 +358,25 @@ class SharedNoteStoriesModule extends AbstractModule implements ModuleConfigInte
         }
 
         $target = $gateway->record((string) ($query['xref'] ?? ''));
+        $back   = $this->safeUrl((string) ($query['url'] ?? ''), $tree);
+        $note   = $note_xref === '' ? null : $gateway->record($note_xref);
 
         return $this->viewResponse($this->name() . '::admin/edit', [
-            'title'      => $note_xref === '' ? I18N::translate('Add a story') : I18N::translate('Edit the story'),
+            'title'       => $title,
+            'breadcrumbs' => $this->breadcrumbs($title),
+            'is_story'    => $is_story,
+            // Where the form to open an existing shared note goes; it adds the note to the URL.
+            'open_url'    => $this->editUrl($tree, '', $target === null ? '' : $target->xref(), $back),
             'module'     => $this->name(),
             'tree'       => $tree,
             'note_xref'  => $note_xref,
             'story'      => $story,
             'links'      => $links,
             'order_urls' => $order_urls,
-            // webtrees has no editor page of this kind for the SNOTE records of GEDCOM 7.
-            'note_url'   => $story['type'] === 'NOTE' && $note_xref !== '' ? Compat::noteEditUrl($tree, $note_xref) : '',
+            'note_url'   => $note === null ? '' : $note->url(),
             'individual' => $target instanceof Individual ? $target : null,
             'family'     => $target instanceof Family ? $target : null,
-            'url'        => $this->safeUrl((string) ($query['url'] ?? ''), $tree),
+            'url'        => $back,
         ]);
     }
 
@@ -416,7 +424,8 @@ class SharedNoteStoriesModule extends AbstractModule implements ModuleConfigInte
         }
 
         return $this->viewResponse($this->name() . '::admin/order', [
-            'title'   => I18N::translate('Order of the stories'),
+            'title'       => I18N::translate('Order of the stories'),
+            'breadcrumbs' => $this->breadcrumbs(I18N::translate('Order of the stories')),
             'module'  => $this->name(),
             'tree'    => $tree,
             'record'  => $record,
@@ -459,10 +468,10 @@ class SharedNoteStoriesModule extends AbstractModule implements ModuleConfigInte
         $this->layout = 'layouts/administration';
 
         return $this->viewResponse($this->name() . '::admin/tests', [
-            'title'    => I18N::translate('Unit tests'),
-            'module'   => $this->name(),
-            'tests'    => SelfTests::all(),
-            'back_url' => $this->adminUrl(),
+            'title'       => I18N::translate('Unit tests'),
+            'breadcrumbs' => $this->breadcrumbs(I18N::translate('Unit tests')),
+            'module'      => $this->name(),
+            'tests'       => SelfTests::all(),
         ]);
     }
 
@@ -522,6 +531,28 @@ class SharedNoteStoriesModule extends AbstractModule implements ModuleConfigInte
     private function editUrl(Tree $tree, string $note, string $xref, string $back): string
     {
         return Compat::route(['module' => $this->name(), 'action' => 'AdminEdit', 'tree' => $tree->name(), 'note' => $note, 'xref' => $xref, 'url' => $back]);
+    }
+
+    /**
+     * Control panel > All modules > this module [> current page]
+     *
+     * @return array<int|string,string> URL => label; the last entry has no URL.
+     */
+    private function breadcrumbs(string $page = ''): array
+    {
+        $links = [
+            Compat::coreRoute('ControlPanel', 'ControlPanel') => I18N::translate('Control panel'),
+            Compat::coreRoute('ModulesAllPage', 'ModulesAll') => I18N::translate('All modules'),
+        ];
+
+        if ($page === '') {
+            $links[] = $this->title();
+        } else {
+            $links[$this->adminUrl()] = $this->title();
+            $links[]                  = $page;
+        }
+
+        return $links;
     }
 
     /** Link to the ordering page; empty if there is nothing to order or the user may not. */

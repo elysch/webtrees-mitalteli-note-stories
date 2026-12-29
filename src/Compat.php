@@ -28,12 +28,12 @@ final class Compat
         return route($name, $parameters);
     }
 
-    /** The page where webtrees itself edits a shared note. */
-    public static function noteEditUrl(Tree $tree, string $xref): string
+    /** URL of a page of webtrees: request handlers up to 2.2, controllers (with other names) in 2.3. */
+    public static function coreRoute(string $handler, string $controller): string
     {
-        $handler = version_compare(Webtrees::VERSION, '2.3.0-dev', '>=') ? 'Controllers\\EditNote' : 'RequestHandlers\\EditNotePage';
+        $class = version_compare(Webtrees::VERSION, '2.3.0-dev', '>=') ? 'Controllers\\' . $controller : 'RequestHandlers\\' . $handler;
 
-        return route('Fisharebest\\Webtrees\\Http\\' . $handler, ['tree' => $tree->name(), 'xref' => $xref]);
+        return route('Fisharebest\\Webtrees\\Http\\' . $class);
     }
 
     /** webtrees 2.3 has its own query builder instead of Illuminate. */

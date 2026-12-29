@@ -20,7 +20,7 @@ final class StoryNote
 {
     public const TAG = '_STORY';
 
-    public const RESTRICTIONS = ['', 'privacy', 'confidential'];
+    public const RESTRICTIONS = ['', 'privacy', 'confidential', 'none', 'locked'];
 
     public static function isStory(string $gedcom): bool
     {

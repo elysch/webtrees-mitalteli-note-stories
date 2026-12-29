@@ -39,6 +39,8 @@ final class SelfTests
             'title_line'    => 'The title is the first line of the note',
             'order'         => 'Reordering only moves the story links',
             'order_invalid' => 'A stale or forged order is rejected',
+            'translations'  => 'Every language file has the same texts and placeholders',
+            'existing_note' => 'An existing note becomes a story: its first line is the title',
         ];
     }
 
@@ -174,6 +176,29 @@ final class SelfTests
                 $xref = $service->save('', 'T', 'x', [], '', ['I1', 'F1']);
                 $service->save($xref, 'T', 'x', [], '', [], ['I1']);
                 $check($fake->linkedNotes('I1') === [] && $fake->linkedNotes('F1') === [$xref], 'wrong links');
+                break;
+            case 'translations':
+                $folder = __DIR__ . '/../resources/lang/';
+                $base   = require $folder . 'es.php';
+                foreach (['ca', 'de', 'nl'] as $language) {
+                    $texts = require $folder . $language . '.php';
+                    $check(array_diff_key($base, $texts) === [] && array_diff_key($texts, $base) === [], $language . ': different texts');
+                    foreach ($texts as $source => $translation) {
+                        preg_match_all('/%(?:\d\$)?s/', $source, $wanted);
+                        preg_match_all('/%(?:\d\$)?s/', $translation, $found);
+                        sort($wanted[0]);
+                        sort($found[0]);
+                        $check($translation !== '' && $wanted[0] === $found[0], $language . ': ' . $source);
+                    }
+                }
+                break;
+            case 'existing_note':
+                $xref = $fake->createNote("0 @@ NOTE Old title\n1 CONT Some text\n1 SOUR @S1@");
+                $data = StoryNote::parse((string) $fake->noteGedcom($xref));
+                $check($data['title'] === 'Old title' && $data['text'] === 'Some text', 'not split');
+                $service->save($xref, $data['title'], $data['text'], [], $data['restriction'], ['I1']);
+                $gedcom = (string) $fake->noteGedcom($xref);
+                $check(StoryNote::isStory($gedcom) && strpos($gedcom, '1 SOUR @S1@') !== false && $fake->linkedNotes('I1') === [$xref], 'not converted');
                 break;
             case 'title_line':
                 $gedcom = $note('My title', "Body\nmore");

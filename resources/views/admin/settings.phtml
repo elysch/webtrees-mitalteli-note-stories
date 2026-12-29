@@ -8,6 +8,8 @@ $url = static function (string $action, array $extra = []) use ($module): string
 
 $visibility = ['' => I18N::translate('Same as the linked records'), 'privacy' => I18N::translate('Members only'), 'confidential' => I18N::translate('Managers only')];
 ?>
+<?= view('components/breadcrumbs', ['links' => $breadcrumbs]) ?>
+
 <div class="d-flex justify-content-between">
     <h1><?= e($title) ?></h1>
     <?php if ($is_admin) : ?>
@@ -88,19 +90,7 @@ $visibility = ['' => I18N::translate('Same as the linked records'), 'privacy' =>
     </table>
 
     <h3 class="h5"><?= I18N::translate('Show an existing shared note as a story') ?></h3>
-    <form method="get" action="index.php" class="mb-4" id="st-existing" data-url="<?= e($url('AdminEdit', ['tree' => $tree->name()])) ?>">
-        <div class="input-group">
-            <input class="form-control" type="text" id="st-note" placeholder="XREF (N1)" pattern="@?[A-Za-z0-9_.:\-]+@?" required>
-            <button class="btn btn-secondary" type="submit"><?= I18N::translate('edit') ?></button>
-        </div>
-    </form>
-    <script>
-    document.getElementById('st-existing').addEventListener('submit', function (event) {
-        event.preventDefault();
-        var url = this.getAttribute('data-url');
-        window.location.href = url + (url.indexOf('?') < 0 ? '?' : '&') + 'note=' + encodeURIComponent(document.getElementById('st-note').value.replace(/@/g, ''));
-    });
-    </script>
+    <?= view($module . '::admin/open-note', ['tree' => $tree, 'open_url' => $url('AdminEdit', ['tree' => $tree->name()])]) ?>
 
     <h2><?= I18N::translate('Migrate from the “Stories” module of webtrees') ?></h2>
     <p class="small text-muted"><?= I18N::translate('Each selected story is copied to a shared note and linked to its individual. The originals are not changed. Back up your database and GEDCOM first.') ?></p>
