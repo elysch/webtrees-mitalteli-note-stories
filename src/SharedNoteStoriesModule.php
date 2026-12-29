@@ -45,6 +45,19 @@ class SharedNoteStoriesModule extends AbstractModule implements ModuleConfigInte
 
     public const VERSION = '1.0.0';
 
+    /** English name of the module, the key of its translations. */
+    private const TITLE = 'Stories (shared notes)';
+
+    /**
+     * Sorts the module next to the author's other modules in the module list.
+     *
+     * The module title is the name of the module. Every place that translates it (title(), the module
+     * list, the control panel...) gets the sorting prefix from customTranslations(), in every language
+     * (also when the language has no translation of it and the English text is used).
+     * This constant and customTranslations() are the only places that define the title structure.
+     */
+    private const TITLE_PREFIX = "\u{26EE} "; # ⛮
+
     /** @var self|null The overridden views need the module. */
     private static $instance;
 
@@ -55,7 +68,7 @@ class SharedNoteStoriesModule extends AbstractModule implements ModuleConfigInte
 
     public function title(): string
     {
-        return I18N::translate('Stories (shared notes)');
+        return I18N::translate(self::TITLE);
     }
 
     public function description(): string
@@ -87,7 +100,20 @@ class SharedNoteStoriesModule extends AbstractModule implements ModuleConfigInte
     {
         $file = $this->resourcesFolder() . 'lang/' . basename(substr($language, 0, 2)) . '.php';
 
-        return is_file($file) ? require $file : [];
+        $translations = is_file($file) ? require $file : [];
+
+        $translations[self::TITLE] = self::TITLE_PREFIX . ($translations[self::TITLE] ?? self::TITLE);
+
+        return $translations;
+    }
+
+    /** The tab shows the name without the sorting prefix, which is only meant for lists of modules. */
+    public function tabTitle(): string
+    {
+        $title  = $this->title();
+        $length = strlen(self::TITLE_PREFIX);
+
+        return strncmp($title, self::TITLE_PREFIX, $length) === 0 ? substr($title, $length) : $title;
     }
 
     public function defaultTabOrder(): int
