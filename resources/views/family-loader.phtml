@@ -1,0 +1,28 @@
+<script>
+(function () {
+    'use strict';
+
+    // Works with pretty URLs and with index.php?route=
+    var match = decodeURIComponent(window.location.href.replace(/%(?![0-9a-f]{2})/gi, '%25')).match(/\/tree\/([^\/]+)\/family\/([^\/?&#]+)/);
+    var page  = document.querySelector('.wt-page-content');
+
+    if (!match || !page) {
+        return;
+    }
+
+    var url = <?= json_encode($url, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>
+        .replace('__TREE__', encodeURIComponent(match[1]))
+        .replace('__XREF__', encodeURIComponent(match[2]));
+
+    fetch(url, {credentials: 'same-origin', headers: {'X-Requested-With': 'XMLHttpRequest'}})
+        .then(function (response) { return response.ok ? response.text() : ''; })
+        .then(function (html) {
+            if (html.trim() !== '') {
+                var box = document.createElement('div');
+                box.className = 'mt-4 mitalteli-family-stories';
+                box.innerHTML = html;
+                page.appendChild(box);
+            }
+        });
+})();
+</script>

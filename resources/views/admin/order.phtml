@@ -1,0 +1,48 @@
+<?php
+
+use Fisharebest\Webtrees\I18N;
+use Mitalteli\Webtrees\Module\SharedNoteStories\Compat;
+
+?>
+<h1><?= e($title) ?> — <?= $record->fullName() ?></h1>
+
+<form method="post" action="<?= e(Compat::route(['module' => $module, 'action' => 'AdminOrder', 'tree' => $tree->name()])) ?>">
+    <?= csrf_field() ?>
+    <input type="hidden" name="xref" value="<?= e($record->xref()) ?>">
+    <input type="hidden" name="url" value="<?= e($url) ?>">
+
+    <ol class="list-group mb-3" id="st-order">
+        <?php foreach ($stories as $note_xref => $story) : ?>
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                <input type="hidden" name="order[]" value="<?= e((string) $note_xref) ?>">
+                <span><?= e($story['title']) ?> <span class="text-muted small"><?= e(implode(', ', $story['languages'])) ?></span></span>
+                <span class="text-nowrap">
+                    <button type="button" class="btn btn-sm btn-secondary" data-move="up" aria-label="<?= I18N::translate('Move up') ?>">↑</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-move="down" aria-label="<?= I18N::translate('Move down') ?>">↓</button>
+                </span>
+            </li>
+        <?php endforeach ?>
+    </ol>
+
+    <button class="btn btn-primary" type="submit"><?= I18N::translate('save') ?></button>
+    <a class="btn btn-secondary" href="<?= e($url) ?>"><?= I18N::translate('cancel') ?></a>
+</form>
+
+<script>
+document.getElementById('st-order').addEventListener('click', function (event) {
+    var button = event.target.closest('button[data-move]');
+
+    if (!button) {
+        return;
+    }
+
+    var item  = button.closest('li');
+    var up    = button.getAttribute('data-move') === 'up';
+    var other = up ? item.previousElementSibling : item.nextElementSibling;
+
+    if (other) {
+        this.insertBefore(up ? item : other, up ? other : item);
+        button.focus();
+    }
+});
+</script>

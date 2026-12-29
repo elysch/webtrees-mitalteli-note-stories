@@ -1,0 +1,62 @@
+<?php
+
+use Fisharebest\Webtrees\I18N;
+
+$flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
+?>
+<h1><?= e($title) ?></h1>
+<p><a href="<?= e($back_url) ?>">« <?= I18N::translate('Back to the settings') ?></a></p>
+<p><?= I18N::translate('These tests do not use or change the data of any family tree.') ?></p>
+<p>
+    <button type="button" class="btn btn-primary" id="st-all"><?= I18N::translate('Run all the tests') ?></button>
+    <strong id="st-summary"></strong>
+</p>
+
+<table class="table table-sm table-bordered">
+    <tbody>
+        <?php foreach ($tests as $id => $description) : ?>
+            <tr data-url="<?= e(\Mitalteli\Webtrees\Module\SharedNoteStories\Compat::route(['module' => $module, 'action' => 'AdminRunTest', 'case' => $id])) ?>">
+                <td><code><?= e($id) ?></code></td>
+                <td><?= e($description) ?><div class="st-problems text-danger small"></div></td>
+                <td class="st-status text-nowrap">—</td>
+                <td><button type="button" class="btn btn-sm btn-secondary st-run"><?= I18N::translate('Run') ?></button></td>
+            </tr>
+        <?php endforeach ?>
+    </tbody>
+</table>
+
+<script>
+(function () {
+    'use strict';
+
+    var PASSED = <?= json_encode(I18N::translate('Passed'), $flags) ?>;
+    var FAILED = <?= json_encode(I18N::translate('Failed'), $flags) ?>;
+    var rows   = Array.prototype.slice.call(document.querySelectorAll('tr[data-url]'));
+
+    function run(row) {
+        var status = row.querySelector('.st-status');
+        status.textContent = '…';
+
+        return fetch(row.getAttribute('data-url'), {credentials: 'same-origin'})
+            .then(function (response) { return response.json(); })
+            .then(function (data) { return data.problems; })
+            .catch(function (error) { return [String(error)]; })
+            .then(function (problems) {
+                status.textContent = problems.length ? '✗ ' + FAILED : '✓ ' + PASSED;
+                row.querySelector('.st-problems').textContent = problems.join(' · ');
+                row.setAttribute('data-ok', problems.length ? '0' : '1');
+                var ok = rows.filter(function (r) { return r.getAttribute('data-ok') === '1'; }).length;
+                var ko = rows.filter(function (r) { return r.getAttribute('data-ok') === '0'; }).length;
+                document.getElementById('st-summary').textContent = PASSED + ': ' + ok + ' · ' + FAILED + ': ' + ko + ' / ' + rows.length;
+            });
+    }
+
+    rows.forEach(function (row) {
+        row.querySelector('.st-run').addEventListener('click', function () { run(row); });
+    });
+
+    document.getElementById('st-all').addEventListener('click', function () {
+        rows.reduce(function (chain, row) { return chain.then(function () { return run(row); }); }, Promise.resolve());
+    });
+})();
+</script>

@@ -1,0 +1,67 @@
+<?php
+
+use Fisharebest\Webtrees\I18N;
+
+$visibility  = ['' => I18N::translate('Same as the linked records'), 'privacy' => I18N::translate('Members only'), 'confidential' => I18N::translate('Managers only')];
+$restriction = array_key_exists($story['restriction'], $visibility) ? $story['restriction'] : 'privacy';
+?>
+<h1><?= e($title) ?> — <?= e($tree->title()) ?></h1>
+
+<?php if ($note_url !== '') : ?>
+    <p class="text-end text-right"><a class="small text-muted" href="<?= e($note_url) ?>" title="<?= I18N::translate('Unsaved changes in this form will be lost.') ?>"><?= I18N::translate('Edit this note in webtrees') ?> (<?= e($note_xref) ?>)</a></p>
+<?php endif ?>
+
+<form method="post" action="<?= e(\Mitalteli\Webtrees\Module\SharedNoteStories\Compat::route(['module' => $module, 'action' => 'AdminEdit', 'tree' => $tree->name()])) ?>">
+    <?= csrf_field() ?>
+    <input type="hidden" name="note" value="<?= e($note_xref) ?>">
+    <input type="hidden" name="url" value="<?= e($url) ?>">
+
+    <div class="mb-3">
+        <label for="story_title"><?= I18N::translate('Story title') ?></label>
+        <input class="form-control" type="text" name="story_title" id="story_title" maxlength="200" required value="<?= e($story['title']) ?>">
+    </div>
+
+    <div class="mb-3">
+        <label for="story_text"><?= I18N::translate('Story') ?> (Markdown)</label>
+        <textarea class="form-control" name="story_text" id="story_text" rows="12"><?= e($story['text']) ?></textarea>
+    </div>
+
+    <?php if ($links !== []) : ?>
+        <fieldset class="mb-3">
+            <legend class="h6"><?= I18N::translate('Shown in') ?></legend>
+            <?php foreach ($links as $xref => $record) : ?>
+                <label class="d-block"><input type="checkbox" name="remove[]" value="<?= e((string) $xref) ?>"> <?= I18N::translate('unlink') ?>: <?= $record->fullName() ?></label>
+                <?php if ($order_urls[$xref] !== '') : ?>
+                    <a class="small text-muted" href="<?= e($order_urls[$xref]) ?>"><?= I18N::translate('Change the order') ?></a>
+                <?php endif ?>
+            <?php endforeach ?>
+        </fieldset>
+    <?php endif ?>
+
+    <div class="mb-3">
+        <label for="individual"><?= I18N::translate('Add to an individual') ?></label>
+        <?= view('components/select-individual', ['name' => 'individual', 'id' => 'individual', 'tree' => $tree, 'individual' => $individual]) ?>
+    </div>
+
+    <div class="mb-3">
+        <label for="family"><?= I18N::translate('Add to a family') ?></label>
+        <?= view('components/select-family', ['name' => 'family', 'id' => 'family', 'tree' => $tree, 'family' => $family]) ?>
+    </div>
+
+    <fieldset class="mb-3">
+        <legend class="h6"><?= I18N::translate('Show this story only for these languages (none = all)') ?></legend>
+        <?= view('edit/language-checkboxes', ['languages' => $story['languages']]) ?>
+    </fieldset>
+
+    <div class="mb-3">
+        <label for="restriction"><?= I18N::translate('Visibility') ?></label>
+        <select class="form-control form-select" name="restriction" id="restriction">
+            <?php foreach ($visibility as $value => $label) : ?>
+                <option value="<?= e($value) ?>" <?= $value === $restriction ? 'selected' : '' ?>><?= e($label) ?></option>
+            <?php endforeach ?>
+        </select>
+    </div>
+
+    <button class="btn btn-primary" type="submit"><?= I18N::translate('save') ?></button>
+    <a class="btn btn-secondary" href="<?= e($url) ?>"><?= I18N::translate('cancel') ?></a>
+</form>

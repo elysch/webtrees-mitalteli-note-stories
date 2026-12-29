@@ -1,0 +1,31 @@
+<?php
+
+use Fisharebest\Webtrees\I18N;
+
+?>
+<ul class="nav nav-tabs">
+    <li class="nav-item"><span class="nav-link active"><?= e($title) ?></span></li>
+</ul>
+<div class="border border-top-0 p-3">
+    <?php if ($add_url !== '') : ?>
+        <p><a class="btn btn-link px-0" href="<?= e($add_url) ?>">+ <?= I18N::translate('Add a story') ?></a></p>
+    <?php endif ?>
+
+    <?php if ($stories === []) : ?>
+        <p><?= I18N::translate('There are no stories.') ?></p>
+    <?php endif ?>
+
+    <?php if ($order_url !== '') : ?>
+        <p class="mb-1"><a class="small" href="<?= e($order_url) ?>"><?= I18N::translate('Change the order') ?></a></p>
+    <?php endif ?>
+
+    <?php foreach ($stories as $story) : ?>
+        <article class="mb-4">
+            <h4><?= e($story['title']) ?></h4>
+            <?= $story['html'] ?>
+            <?php if ($edit_url !== '') : ?>
+                <a class="btn btn-link btn-sm px-0" href="<?= e(str_replace('__NOTE__', rawurlencode($story['xref']), $edit_url)) ?>"><?= I18N::translate('Edit the story') ?></a>
+            <?php endif ?>
+        </article>
+    <?php endforeach ?>
+</div>

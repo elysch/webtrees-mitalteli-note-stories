@@ -1,0 +1,135 @@
+<?php
+
+use Fisharebest\Webtrees\I18N;
+
+$url = static function (string $action, array $extra = []) use ($module): string {
+    return \Mitalteli\Webtrees\Module\SharedNoteStories\Compat::route(['module' => $module, 'action' => $action] + $extra);
+};
+
+$visibility = ['' => I18N::translate('Same as the linked records'), 'privacy' => I18N::translate('Members only'), 'confidential' => I18N::translate('Managers only')];
+?>
+<div class="d-flex justify-content-between">
+    <h1><?= e($title) ?></h1>
+    <?php if ($is_admin) : ?>
+        <a class="small text-muted" href="<?= e($url('AdminTests')) ?>"><?= I18N::translate('Unit tests') ?></a>
+    <?php endif ?>
+</div>
+
+<?php if ($is_admin && $core_found) : ?>
+    <form method="post" action="<?= e($url('AdminCore')) ?>" class="border rounded p-3 mb-4">
+        <?= csrf_field() ?>
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="status-stories" id="status-stories" value="1" <?= $core_on ? 'checked' : '' ?>>
+            <label class="form-check-label" for="status-stories"><?= I18N::translate('Stories') ?> (webtrees) — <?= I18N::translate('Enabled') ?></label>
+        </div>
+        <p class="small text-muted"><?= I18N::translate('The same check box as in the list of all modules. Untick it to disable the module that comes with webtrees.') ?></p>
+        <button class="btn btn-primary btn-sm" type="submit"><?= I18N::translate('save') ?></button>
+    </form>
+<?php endif ?>
+
+<?php if ($tree === null) : ?>
+    <p><?= I18N::translate('There are no family trees.') ?></p>
+<?php else : ?>
+    <p>
+        <?= I18N::translate('Family tree') ?>:
+        <?php foreach ($trees as $item) : ?>
+            <a class="btn btn-sm <?= $item->id() === $tree->id() ? 'btn-secondary' : 'btn-link' ?>" href="<?= e($url('Admin', ['tree_name' => $item->name()])) ?>"><?= e($item->title()) ?></a>
+        <?php endforeach ?>
+    </p>
+
+    <h2><?= I18N::translate('Notes shown as stories') ?></h2>
+    <p><a class="btn btn-primary btn-sm" href="<?= e($url('AdminEdit', ['tree' => $tree->name()])) ?>">+ <?= I18N::translate('Add a story') ?></a></p>
+
+    <table class="table table-sm table-bordered">
+        <thead>
+            <tr>
+                <th><?= I18N::translate('Story title') ?></th>
+                <th><?= I18N::translate('Note') ?></th>
+                <th><?= I18N::translate('Shown in') ?></th>
+                <th><?= I18N::translate('Language') ?></th>
+                <th><?= I18N::translate('Visibility') ?></th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php foreach ($stories as $xref => $item) : ?>
+                <tr>
+                    <td>
+                        <?= e($item['story']['title']) ?>
+                        <?php if ($item['pending']) : ?><span class="badge badge-warning bg-warning text-dark"><?= I18N::translate('Pending approval') ?></span><?php endif ?>
+                    </td>
+                    <td><?= e((string) $xref) ?></td>
+                    <td>
+                        <?php foreach ($item['links'] as $link) : ?>
+                            <div><a href="<?= e($records[$link]->url()) ?>"><?= $records[$link]->fullName() ?></a>
+                                <?php if ($order_urls[$link] !== '') : ?>
+                                    <a class="small text-muted ms-2 ml-2" href="<?= e($order_urls[$link]) ?>"><?= I18N::translate('Change the order') ?></a>
+                                <?php endif ?>
+                            </div>
+                        <?php endforeach ?>
+                        <?php if ($item['links'] === []) : ?><em><?= I18N::translate('Not linked: it is not shown anywhere.') ?></em><?php endif ?>
+                    </td>
+                    <td><?= e(implode(', ', $item['story']['languages'])) ?></td>
+                    <td><?= e($visibility[$item['story']['restriction']] ?? $item['story']['restriction']) ?></td>
+                    <td class="text-nowrap">
+                        <a class="btn btn-sm btn-secondary" href="<?= e($url('AdminEdit', ['tree' => $tree->name(), 'note' => (string) $xref])) ?>"><?= I18N::translate('edit') ?></a>
+                        <form class="d-inline" method="post" action="<?= e($url('AdminUnmark', ['tree' => $tree->name()])) ?>">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="note" value="<?= e((string) $xref) ?>">
+                            <button class="btn btn-sm btn-outline-danger" type="submit"><?= I18N::translate('Remove as story') ?></button>
+                        </form>
+                    </td>
+                </tr>
+            <?php endforeach ?>
+            <?php if ($stories === []) : ?>
+                <tr><td colspan="6"><?= I18N::translate('There are no stories.') ?></td></tr>
+            <?php endif ?>
+        </tbody>
+    </table>
+
+    <h3 class="h5"><?= I18N::translate('Show an existing shared note as a story') ?></h3>
+    <form method="get" action="index.php" class="mb-4" id="st-existing" data-url="<?= e($url('AdminEdit', ['tree' => $tree->name()])) ?>">
+        <div class="input-group">
+            <input class="form-control" type="text" id="st-note" placeholder="XREF (N1)" pattern="@?[A-Za-z0-9_.:\-]+@?" required>
+            <button class="btn btn-secondary" type="submit"><?= I18N::translate('edit') ?></button>
+        </div>
+    </form>
+    <script>
+    document.getElementById('st-existing').addEventListener('submit', function (event) {
+        event.preventDefault();
+        var url = this.getAttribute('data-url');
+        window.location.href = url + (url.indexOf('?') < 0 ? '?' : '&') + 'note=' + encodeURIComponent(document.getElementById('st-note').value.replace(/@/g, ''));
+    });
+    </script>
+
+    <h2><?= I18N::translate('Migrate from the “Stories” module of webtrees') ?></h2>
+    <p class="small text-muted"><?= I18N::translate('Each selected story is copied to a shared note and linked to its individual. The originals are not changed. Back up your database and GEDCOM first.') ?></p>
+    <?php if ($legacy === []) : ?>
+        <p><?= I18N::translate('There are no stories to migrate.') ?></p>
+    <?php else : ?>
+        <form method="post" action="<?= e($url('AdminMigrate', ['tree' => $tree->name()])) ?>">
+            <?= csrf_field() ?>
+            <table class="table table-sm table-bordered">
+                <tbody>
+                    <?php foreach ($legacy as $item) : ?>
+                        <tr>
+                            <td><input type="checkbox" name="block_id[]" id="block-<?= e((string) $item['block_id']) ?>" value="<?= e((string) $item['block_id']) ?>" <?= $item['migrated'] ? '' : 'checked' ?>></td>
+                            <td><label for="block-<?= e((string) $item['block_id']) ?>"><?= e($item['title']) ?></label></td>
+                            <td><?= $item['record'] === null ? e($item['xref']) : $item['record']->fullName() ?></td>
+                            <td><?= $item['migrated'] ? I18N::translate('Already migrated') . ' (' . e($item['note_xref']) . ')' : '' ?></td>
+                        </tr>
+                    <?php endforeach ?>
+                </tbody>
+            </table>
+            <div class="mb-3">
+                <label for="restriction"><?= I18N::translate('Visibility') ?></label>
+                <select class="form-control form-select" name="restriction" id="restriction">
+                    <?php foreach ($visibility as $value => $label) : ?>
+                        <option value="<?= e($value) ?>" <?= $value === 'privacy' ? 'selected' : '' ?>><?= e($label) ?></option>
+                    <?php endforeach ?>
+                </select>
+            </div>
+            <button class="btn btn-primary" type="submit"><?= I18N::translate('Migrate') ?></button>
+        </form>
+    <?php endif ?>
+<?php endif ?>
