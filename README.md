@@ -45,6 +45,13 @@ The first line of the note is the title of the story. `_STORY` marks the note as
 The order of stories for a given individual or family is determined by the sequence of their `1 NOTE` links
 (via the "Change order" link). For an individual, their personal stories appear before those associated with their families.
 
+## Lists of facts
+In "Facts and events", "Notes" and on family pages, a story shows only its title, which leads to the
+stories. The module does this by overriding webtrees views (`fact` in 2.1+; the facts tab, the notes
+tab and the family page in 2.0). If another module or theme overrides the same view, only one of the
+two takes effect. The full note is shown as usual when the story is not in the stories tab for that
+user (other language, no access to the tab, or pending deletion).
+
 ## Migration
 Copies the selected stories of the webtrees module; the originals are not changed or deleted.
 Running it again does not create duplicates. HTML becomes Markdown, so colors, sizes and styles
