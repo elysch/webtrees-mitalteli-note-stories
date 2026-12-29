@@ -22,4 +22,16 @@ spl_autoload_register(static function (string $class): void {
     }
 });
 
-return new SharedNoteStoriesModule();
+// The module class itself lives in the module root, not under src/
+require_once __DIR__ . '/SharedNoteStoriesModule.php';
+
+use MitalteliMiscFeatures\MitalteliMiscFeaturesModule;
+
+// If versions are not compatible, the method isWebtreesVersionAcceptable 
+// will die() with an error message. 
+// If they are compatible, the module class will be returned.
+if (SharedNoteStoriesModule::isWebtreesVersionAcceptable()) {
+    return new SharedNoteStoriesModule();
+}
+
+return;

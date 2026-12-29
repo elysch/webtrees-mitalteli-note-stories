@@ -58,6 +58,9 @@ class SharedNoteStoriesModule extends AbstractModule implements ModuleConfigInte
      */
     private const TITLE_PREFIX = "\u{26EE} "; # ⛮
 
+    public const minimumWebtreesVersion = '2.0.0';
+    public const maximumWebtreesVersion = 'undefined'; // no upper limit yet, but we should set one if we start using features that require a minimum version
+
     /** @var self|null The overridden views need the module. */
     private static $instance;
 
@@ -138,6 +141,67 @@ class SharedNoteStoriesModule extends AbstractModule implements ModuleConfigInte
         } else {
             $factory->register($elements);
         }
+    }
+
+    /**
+     * Module title for the messages shown BEFORE the module exists (see isWebtreesVersionAcceptable()).
+     * customTranslations() is not available yet, so the prefix is added by hand, from the same constant.
+     */
+    private static function untranslatedDisplayTitle(): string
+    {
+        return self::TITLE_PREFIX . self::TITLE;
+    }
+
+    /**
+     * Check if the current Webtrees version is acceptable for this module.
+     * returns true if compatible.
+     * Die() with an error message if not compatible.
+     * 
+     * @return bool
+     */
+    public static function isWebtreesVersionAcceptable(): bool
+    {
+
+        //webtrees major version switch
+        if (defined("WT_VERSION")) {
+            $webtreesVersion = WT_VERSION;
+        } else {
+            $webtreesVersion = Webtrees::VERSION;
+        }
+
+        if (! (version_compare($webtreesVersion, SELF::minimumWebtreesVersion, '>=')
+            && ((SELF::maximumWebtreesVersion === 'undefined') ||
+                version_compare($webtreesVersion, SELF::maximumWebtreesVersion, '<='))
+        )) {
+            #return false;
+            if (SELF::maximumWebtreesVersion === 'undefined') {
+                // Not possible to use I18N::translate because the module is not yet created. 
+                // So we hardcode the English message here.
+                $message = sprintf('The %1$s version of the “%2$s” module is not compatible with the ' .
+                                   'installed Webtrees (see the README.md file). Supported Webtrees ' .
+                                   'versions are %3$s and above. ' . 
+                                   '&#8680; To disable this module, rename the module directory to ' .
+                                   'contain a period (.). &#8678;',
+                                   SELF::VERSION, self::untranslatedDisplayTitle(), 
+                                   SELF::minimumWebtreesVersion);
+                FlashMessages::addMessage($message, 'danger');
+                return false;
+            } else {
+                // The module is not yet created, so its customTranslations() are not loaded;
+                // only the core translations (if any) apply to this message.
+                $message = I18N::translate('The %1$s version of the “%2$s” module is not compatible ' . 
+                                   'with the installed Webtrees (see the README.md file). Supported ' . 
+                                   'Webtrees versions are between %3$s and %4$s. ' .
+                                   '&#8680; To disable this module, rename the module directory to ' .
+                                   'contain a period (.). &#8678;',
+                                   SELF::VERSION, self::untranslatedDisplayTitle(), 
+                                   SELF::minimumWebtreesVersion, SELF::maximumWebtreesVersion);
+                FlashMessages::addMessage($message, 'danger');
+                return false;
+            }
+        }
+
+        return true;
     }
 
     // ------------------------------------------------------------------------------------------------ Tabs
