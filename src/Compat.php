@@ -87,6 +87,12 @@ final class Compat
         return $rows;
     }
 
+    /** Same method in Illuminate and in the query builder of webtrees 2.3. */
+    public static function insert(string $table, array $values, string $id_column): int
+    {
+        return (int) self::query($table)->insertGetId($values, $id_column);
+    }
+
     public static function update(string $table, array $where, array $values): void
     {
         self::where(self::query($table), $where)->update($values);

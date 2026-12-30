@@ -496,6 +496,7 @@ class SharedNoteStoriesModule extends AbstractModule implements ModuleConfigInte
             'records'     => [],
             'order_urls'  => [],
             'legacy'      => [],
+            'copied'      => [],
             'core_found'  => $core !== null,
             'core_on'     => $core !== null && $core->isEnabled(),
             'is_admin'    => Auth::isAdmin(),
@@ -516,6 +517,10 @@ class SharedNoteStoriesModule extends AbstractModule implements ModuleConfigInte
                 $legacy['record']   = $gateway->record($legacy['xref']);
                 $legacy['migrated'] = $legacy['note_xref'] !== '' && $gateway->noteGedcom($legacy['note_xref']) !== null;
                 $data['legacy'][]   = $legacy;
+
+                if ($legacy['note_xref'] !== '') {
+                    $data['copied'][$legacy['note_xref']] = true;
+                }
             }
         }
 
@@ -546,6 +551,28 @@ class SharedNoteStoriesModule extends AbstractModule implements ModuleConfigInte
         $result      = (new StoryService($this->gateway($tree)))->migrate($ids, $restriction, I18N::translate('Story'));
 
         FlashMessages::addMessage(I18N::translate('Migration: %1$s created, %2$s already migrated, %3$s skipped.', (string) $result['created'], (string) $result['existing'], (string) count($result['skipped'])), 'success');
+
+        return redirect($this->adminUrl($tree));
+    }
+
+    public function postAdminExportAction(ServerRequestInterface $request): ResponseInterface
+    {
+        $tree     = $this->tree($request);
+        $body     = $this->body($request);
+        $notes    = array_map('strval', (array) ($body['export'] ?? []));
+        $gateway  = $this->gateway($tree);
+        $selected = [];
+
+        // Only real stories and their real links, whatever was posted.
+        foreach ($gateway->allStories() as $note_xref => $item) {
+            if (in_array((string) $note_xref, $notes, true)) {
+                $selected[(string) $note_xref] = $item['links'];
+            }
+        }
+
+        $result = (new StoryService($gateway))->export($selected, isset($body['spouses']), isset($body['overwrite']));
+
+        FlashMessages::addMessage(I18N::translate('Migration: %1$s created, %2$s updated, %3$s already there, %4$s skipped.', (string) $result['created'], (string) $result['updated'], (string) $result['existing'], (string) count($result['skipped'])), 'success');
 
         return redirect($this->adminUrl($tree));
     }

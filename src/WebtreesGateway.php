@@ -18,6 +18,8 @@ final class WebtreesGateway implements RecordGateway
 
     private const BLOCK_SETTING = 'mitalteli_note_xref';
 
+    private const FAMILY_SETTING = 'mitalteli_family';
+
     /** @var Tree */
     private $tree;
 
@@ -147,6 +149,7 @@ final class WebtreesGateway implements RecordGateway
                 'body'      => ($this->get_setting)($id, 'story_body'),
                 'languages' => StoryNote::languages(explode(',', ($this->get_setting)($id, 'languages'))),
                 'note_xref' => ($this->get_setting)($id, self::BLOCK_SETTING),
+                'family'    => ($this->get_setting)($id, self::FAMILY_SETTING),
             ];
         }
 
@@ -156,6 +159,46 @@ final class WebtreesGateway implements RecordGateway
     public function markMigrated(int $block_id, string $note_xref): void
     {
         ($this->set_setting)($block_id, self::BLOCK_SETTING, $note_xref);
+    }
+
+    public function saveLegacy(int $block_id, string $xref, string $title, string $body, array $languages, string $note_xref, string $family): void
+    {
+        if ($block_id === 0) {
+            $block_id = Compat::insert('block', [
+                'gedcom_id'   => $this->tree->id(),
+                'xref'        => $xref,
+                'module_name' => self::CORE_MODULE,
+                'block_order' => 0,
+            ], 'block_id');
+        }
+
+        ($this->set_setting)($block_id, 'title', $title);
+        ($this->set_setting)($block_id, 'story_body', $body);
+        ($this->set_setting)($block_id, 'languages', implode(',', $languages));
+        ($this->set_setting)($block_id, self::BLOCK_SETTING, $note_xref);
+
+        if ($family !== '') {
+            ($this->set_setting)($block_id, self::FAMILY_SETTING, $family);
+        }
+    }
+
+    public function spouses(string $xref): array
+    {
+        $record  = $this->record($xref);
+        $spouses = [];
+
+        if ($record instanceof Family) {
+            foreach ($record->spouses() as $spouse) {
+                $spouses[] = $spouse->xref();
+            }
+        }
+
+        return $spouses;
+    }
+
+    public function html(string $markdown): string
+    {
+        return Compat::markdown($markdown, $this->tree);
     }
 
     /**

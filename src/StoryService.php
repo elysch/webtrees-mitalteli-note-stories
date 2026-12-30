@@ -139,7 +139,8 @@ final class StoryService
 
             if ($gedcom !== null) {
                 // Already migrated: only repair a missing link.
-                if ($type !== null && StoryNote::isStory($gedcom)) {
+                // A spouse's copy of a family story must not link the family's note to that person.
+                if ($type !== null && $story['family'] === '' && StoryNote::isStory($gedcom)) {
                     $this->linkOnce($story['xref'], $note_xref, StoryNote::parse($gedcom)['type']);
                 }
                 $result['existing']++;
@@ -162,6 +163,99 @@ final class StoryService
         }
 
         return $result;
+    }
+
+    /**
+     * Copy stories to the core module of webtrees. The notes are not changed.
+     * That module only has stories of individuals: those of a family can be copied to each spouse.
+     *
+     * @param array<string,array<int,string>> $selected Note XREF => XREFs of the records that show it
+     *
+     * @return array{created:int,updated:int,existing:int,skipped:array<int,string>}
+     */
+    public function export(array $selected, bool $spouses, bool $overwrite): array
+    {
+        $result   = ['created' => 0, 'updated' => 0, 'existing' => 0, 'skipped' => []];
+        $personal = [];
+        $family   = [];
+        $used     = [];
+
+        foreach ($selected as $note_xref => $records) {
+            foreach ($records as $xref) {
+                $type = $this->gateway->targetType($xref);
+
+                if ($type === 'INDI') {
+                    $personal[$xref][(string) $note_xref] = '';
+                    $used[(string) $note_xref]            = true;
+                } elseif ($type === 'FAM' && $spouses) {
+                    foreach ($this->gateway->spouses($xref) as $spouse) {
+                        $family[$spouse][(string) $note_xref] = $xref;
+                        $used[(string) $note_xref]            = true;
+                    }
+                }
+            }
+        }
+
+        foreach (array_keys($selected) as $note_xref) {
+            if (!isset($used[(string) $note_xref])) {
+                $result['skipped'][] = (string) $note_xref;
+            }
+        }
+
+        $existing = [];
+
+        foreach ($this->gateway->legacyStories() as $story) {
+            if ($story['note_xref'] !== '') {
+                $existing[$story['xref']][$story['note_xref']] = $story['block_id'];
+            }
+        }
+
+        foreach (array_keys($personal + $family) as $individual) {
+            $individual = (string) $individual;
+
+            // Personal stories first, then family ones, each group in the order of its record.
+            $notes = $this->sorted($individual, $personal[$individual] ?? []);
+
+            foreach ($family[$individual] ?? [] as $note_xref => $family_xref) {
+                $notes += $this->sorted($family_xref, [$note_xref => $family_xref]);
+            }
+
+            foreach ($notes as $note_xref => $family_xref) {
+                $note_xref = (string) $note_xref;
+                $block_id  = $existing[$individual][$note_xref] ?? 0;
+
+                if ($block_id !== 0 && !$overwrite) {
+                    $result['existing']++;
+                    continue;
+                }
+
+                $story = StoryNote::parse((string) $this->gateway->noteGedcom($note_xref));
+                $body  = $story['text'] === '' ? '' : $this->gateway->html($story['text']);
+
+                $this->gateway->saveLegacy($block_id, $individual, $story['title'], $body, $story['languages'], $note_xref, $family_xref);
+                $result[$block_id === 0 ? 'created' : 'updated']++;
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param array<string,string> $notes Note XREF => anything
+     *
+     * @return array<string,string>
+     */
+    private function sorted(string $record, array $notes): array
+    {
+        $sorted = [];
+
+        foreach ($this->storyLinks($record) as $note_xref) {
+            if (isset($notes[$note_xref])) {
+                $sorted[$note_xref] = $notes[$note_xref];
+            }
+        }
+
+        return $sorted + $notes;
     }
 
     private function linkOnce(string $xref, string $note_xref, string $tag): void

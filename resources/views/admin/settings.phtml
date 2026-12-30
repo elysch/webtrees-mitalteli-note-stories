@@ -122,4 +122,47 @@ $visibility = ['' => I18N::translate('Same as the linked records'), 'privacy' =>
             <button class="btn btn-primary" type="submit"><?= I18N::translate('Migrate') ?></button>
         </form>
     <?php endif ?>
+
+    <h2 class="mt-4"><?= I18N::translate('Migrate to the “Stories” module of webtrees') ?></h2>
+    <p class="small text-muted"><?= I18N::translate('The selected stories are copied; the notes are not changed. Back up your database first.') ?></p>
+    <div class="alert alert-warning small"><?= I18N::translate('That module does not apply the privacy of each note: everyone who may see its tab and the individual will read the copy. Restricted stories are not ticked. Check the access level of its tab in the control panel.') ?></div>
+
+    <?php if ($stories === []) : ?>
+        <p><?= I18N::translate('There are no stories to migrate.') ?></p>
+    <?php else : ?>
+        <form method="post" action="<?= e($url('AdminExport', ['tree' => $tree->name()])) ?>">
+            <?= csrf_field() ?>
+            <table class="table table-sm table-bordered">
+                <tbody>
+                    <?php foreach ($stories as $xref => $item) : ?>
+                        <?php
+                        $restricted = \Mitalteli\Webtrees\Module\SharedNoteStories\StoryNote::isRestricted($item['story']['restriction']);
+                        $done       = isset($copied[(string) $xref]);
+                        $checked    = !$restricted && !$done && !$item['pending'] && $item['links'] !== [];
+                        ?>
+                        <tr>
+                            <td><input type="checkbox" name="export[]" id="export-<?= e((string) $xref) ?>" value="<?= e((string) $xref) ?>" <?= $checked ? 'checked' : '' ?>></td>
+                            <td><label for="export-<?= e((string) $xref) ?>"><?= e($item['story']['title']) ?></label></td>
+                            <td>
+                                <?php foreach ($item['links'] as $link) : ?>
+                                    <div><?= $records[$link]->fullName() ?></div>
+                                <?php endforeach ?>
+                            </td>
+                            <td><?= e($visibility[$item['story']['restriction']] ?? $item['story']['restriction']) ?></td>
+                            <td><?= $done ? I18N::translate('Already migrated') : ($item['pending'] ? I18N::translate('Pending approval') : '') ?></td>
+                        </tr>
+                    <?php endforeach ?>
+                </tbody>
+            </table>
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="spouses" id="spouses" value="1">
+                <label class="form-check-label" for="spouses"><?= I18N::translate('Copy family stories to each spouse (that module has no family stories)') ?></label>
+            </div>
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" name="overwrite" id="overwrite" value="1">
+                <label class="form-check-label" for="overwrite"><?= I18N::translate('Overwrite existing copies, including original stories that were migrated before (their formatting is lost)') ?></label>
+            </div>
+            <button class="btn btn-primary" type="submit"><?= I18N::translate('Migrate') ?></button>
+        </form>
+    <?php endif ?>
 <?php endif ?>

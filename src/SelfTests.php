@@ -36,6 +36,9 @@ final class SelfTests
             'migrate'       => 'Migration copies the selected stories and keeps the originals',
             'migrate_twice' => 'Migrating twice does not duplicate',
             'migrate_skip'  => 'Stories without a person or content are skipped',
+            'export'        => 'Stories are copied to the webtrees module, in order and as safe HTML',
+            'export_twice'  => 'Exporting again does not duplicate, and only overwrites if asked',
+            'export_family' => 'Family stories go to each spouse only if asked',
             'story_link'    => 'Lists of facts link to the place where the story is read',
             'title_line'    => 'The title is the first line of the note',
             'order'         => 'Reordering only moves the story links',
@@ -200,6 +203,31 @@ final class SelfTests
                 $service->save($xref, $data['title'], $data['text'], [], $data['restriction'], ['I1']);
                 $gedcom = (string) $fake->noteGedcom($xref);
                 $check(StoryNote::isStory($gedcom) && strpos($gedcom, '1 SOUR @S1@') !== false && $fake->linkedNotes('I1') === [$xref], 'not converted');
+                break;
+            case 'export':
+                $a = $service->save('', 'A', '<b>', ['es'], '', ['I1']);
+                $b = $service->save('', 'B', '', [], '', ['I1']);
+                $service->reorder('I1', [$b, $a]);
+                $result = $service->export([$a => ['I1'], $b => ['I1']], false, false);
+                $copies = $fake->legacyStories();
+                $check($result['created'] === 2 && array_column($copies, 'title') === ['B', 'A'], 'order');
+                $check($copies[1]['body'] === '<p>&lt;b&gt;</p>' && $copies[1]['languages'] === ['es'] && $copies[0]['body'] === '', 'content');
+                $check(StoryNote::isRestricted('privacy') && StoryNote::isRestricted('confidential, locked') && !StoryNote::isRestricted('none'), 'restrictions');
+                break;
+            case 'export_twice':
+                $a = $service->save('', 'A', 'x', [], '', ['I1']);
+                $service->export([$a => ['I1']], false, false);
+                $service->save($a, 'A2', 'y', [], '', []);
+                $check($service->export([$a => ['I1']], false, false)['existing'] === 1 && $fake->legacy[1]['title'] === 'A', 'overwritten without asking');
+                $check($service->export([$a => ['I1']], false, true)['updated'] === 1 && $fake->legacy[1]['title'] === 'A2', 'not overwritten');
+                $check(count($fake->legacy) === 1 && $service->migrate([1], '')['created'] === 0, 'duplicated');
+                break;
+            case 'export_family':
+                $a = $service->save('', 'A', 'x', [], '', ['F1']);
+                $check($service->export([$a => ['F1']], false, false)['skipped'] === [$a] && $fake->legacy === [], 'not skipped');
+                $check($service->export([$a => ['F1']], true, false)['created'] === 2, 'spouses');
+                $service->migrate([1, 2], '');
+                $check($fake->linkedNotes('I1') === [] && $fake->linkedNotes('I2') === [], 'family note linked to a spouse');
                 break;
             case 'story_link':
                 $check(StoryNote::isNoteLinkTag('INDI:NOTE') && StoryNote::isNoteLinkTag('FAM:SNOTE'), 'note links');

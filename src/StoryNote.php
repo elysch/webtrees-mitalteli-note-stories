@@ -169,6 +169,12 @@ final class StoryNote
         return $keep === [] ? $gedcom : $gedcom . "\n" . implode("\n", $keep);
     }
 
+    /** Is the note hidden from some people by its own RESN? */
+    public static function isRestricted(string $restriction): bool
+    {
+        return preg_match('/privacy|confidential/', $restriction) === 1;
+    }
+
     /** Is this the tag of a note linked at level 1 of an individual or family? */
     public static function isNoteLinkTag(string $tag): bool
     {

@@ -61,6 +61,14 @@ Copies the selected stories of the webtrees module; the originals are not change
 Running it again does not create duplicates. HTML becomes Markdown, so colors, sizes and styles
 are lost. Default visibility: members only. Back up first.
 
+## Migration back to the webtrees module
+"Settings" also copies stories to the webtrees "Stories" module; the notes are not changed.
+
+- That module only has stories of individuals. Family stories can optionally be copied to each spouse.
+- It does not apply the privacy of each note. Restricted stories are not ticked by default, and you
+  should check the access level of its tab (hidden by default).
+- Markdown becomes HTML. Existing copies are kept unless you choose to overwrite them.
+
 ## Testing
 Accessible via the configuration page (under the "Unit tests" link) or via the console:
 

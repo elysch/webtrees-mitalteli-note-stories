@@ -18,11 +18,11 @@ final class FakeGateway implements RecordGateway
     /** @var array<int,array> */
     public $legacy = [];
 
-    private $targets = ['I1' => 'INDI', 'F1' => 'FAM'];
+    private $targets = ['I1' => 'INDI', 'I2' => 'INDI', 'F1' => 'FAM'];
 
     public function addLegacy(int $id, string $xref, string $title, string $body, array $languages = []): void
     {
-        $this->legacy[$id] = ['block_id' => $id, 'xref' => $xref, 'title' => $title, 'body' => $body, 'languages' => $languages, 'note_xref' => ''];
+        $this->legacy[$id] = ['block_id' => $id, 'xref' => $xref, 'title' => $title, 'body' => $body, 'languages' => $languages, 'note_xref' => '', 'family' => ''];
     }
 
     public function noteGedcom(string $xref): ?string
@@ -86,6 +86,23 @@ final class FakeGateway implements RecordGateway
     public function legacyStories(): array
     {
         return array_values($this->legacy);
+    }
+
+    public function saveLegacy(int $block_id, string $xref, string $title, string $body, array $languages, string $note_xref, string $family): void
+    {
+        $block_id = $block_id === 0 ? count($this->legacy) + 1 : $block_id;
+
+        $this->legacy[$block_id] = ['block_id' => $block_id, 'xref' => $xref, 'title' => $title, 'body' => $body, 'languages' => $languages, 'note_xref' => $note_xref, 'family' => $family];
+    }
+
+    public function spouses(string $xref): array
+    {
+        return $xref === 'F1' ? ['I1', 'I2'] : [];
+    }
+
+    public function html(string $markdown): string
+    {
+        return '<p>' . htmlspecialchars($markdown) . '</p>';
     }
 
     public function markMigrated(int $block_id, string $note_xref): void

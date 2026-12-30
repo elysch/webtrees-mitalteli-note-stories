@@ -35,9 +35,24 @@ interface RecordGateway
     /**
      * Stories of the core module.
      *
-     * @return array<int,array{block_id:int,xref:string,title:string,body:string,languages:array<int,string>,note_xref:string}>
+     * "family" is set on the copies of a family story that were given to a spouse.
+     *
+     * @return array<int,array{block_id:int,xref:string,title:string,body:string,languages:array<int,string>,note_xref:string,family:string}>
      */
     public function legacyStories(): array;
 
     public function markMigrated(int $block_id, string $note_xref): void;
+
+    /**
+     * Create (block_id 0) or overwrite a story of the core module.
+     *
+     * @param array<int,string> $languages
+     */
+    public function saveLegacy(int $block_id, string $xref, string $title, string $body, array $languages, string $note_xref, string $family): void;
+
+    /** @return array<int,string> XREFs of the spouses of a family. */
+    public function spouses(string $xref): array;
+
+    /** Markdown to the safe HTML that the core module stores. */
+    public function html(string $markdown): string;
 }
